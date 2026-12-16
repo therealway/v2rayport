@@ -30,7 +30,8 @@ interface SnapLite {
 /** Home page TDK is generated from the daily snapshot, so it updates automatically every day. */
 export function buildHomeTdk(env: Env, day: string, snap: SnapLite | null): HomeTdk {
   const y = day.slice(0, 4), m = Number(day.slice(5, 7)), d = Number(day.slice(8, 10));
-  const title = `${y}年${m}月${d}日 V2ray/小火箭免费节点订阅｜V2rayN/v2rayNG/Shadowrocket 每日更新 - ${env.BRAND}`;
+  // 首页 title 保持稳定（核心关键词 + 品牌，不含每日日期）；日期放在 H1 与 description 中，随当天数据更新。
+  const title = `V2ray / 小火箭免费节点订阅｜V2rayN / v2rayNG / Shadowrocket 每日更新 - ${env.BRAND}`;
   const description = snap
     ? `${y}年${m}月${d}日 V2ray/小火箭免费节点订阅已更新：共 ${snap.node_count} 个节点，${snap.protocol_count} 种协议、${snap.region_count} 个地区，提供 V2rayN、v2rayNG、Shadowrocket 通用 TXT 订阅与 Clash YAML 订阅，每天更新。`
     : env.SITE_DESC;
@@ -118,8 +119,8 @@ export async function auditLatest(env: Env, opts: { day?: string } = {}): Promis
   }
 
   const dateLabel = `${Number(dataDay.slice(5, 7))}月${Number(dataDay.slice(8, 10))}日`;
-  const titleOk = tdk.title.length >= 12 && tdk.title.length <= 75 && tdk.title.includes(dateLabel) && tdk.title.includes('V2ray');
-  add('tdk_title', titleOk ? 'ok' : 'warn', 'TDK · 标题', `${tdk.title}（${tdk.title.length} 字）`);
+  const titleOk = tdk.title.length >= 12 && tdk.title.length <= 75 && !/\d{4}年\d{1,2}月\d{1,2}日/.test(tdk.title) && ['V2ray', '小火箭', 'V2rayN', 'Shadowrocket'].every((k) => tdk.title.includes(k));
+  add('tdk_title', titleOk ? 'ok' : 'warn', 'TDK · 标题（稳定）', `${tdk.title}（${tdk.title.length} 字，不含每日日期）`);
   const descOk = tdk.description.length >= 20 && tdk.description.length <= 180 && tdk.description.includes(String(snap.node_count)) && tdk.description.includes(dateLabel);
   add('tdk_description', descOk ? 'ok' : 'warn', 'TDK · 描述', `${tdk.description}（${tdk.description.length} 字）`);
   const allText = `${tdk.title} ${tdk.description}`;
