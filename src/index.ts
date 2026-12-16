@@ -106,7 +106,7 @@ app.get('/', async (c) => {
     ? `${y}年${m}月${d}日 V2ray/小火箭免费节点订阅已更新：共 ${snap.node_count} 个节点，${snap.protocol_count} 种协议、${snap.region_count} 个地区，提供 V2rayN、v2rayNG、Shadowrocket 通用 TXT 订阅与 Clash YAML 订阅，每天更新。`
     : env.SITE_DESC;
   return html(c, layout({
-    title, description, canonical: `${s}/`, siteUrl: s, brand: env.BRAND, active: 'home',
+    title, description, canonical: `${s}/`, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'home',
     jsonLd: [websiteLd(env), orgLd(env), faqLd(homeFaq), breadcrumbLd([{ name: '首页', url: `${s}/` }])], body,
   }));
 });
@@ -122,7 +122,7 @@ app.get('/clients/', async (c) => {
   return html(c, layout({
     title: `V2rayN / v2rayNG / Clash Verge Rev 客户端最新版本与校验值 - ${env.BRAND}`,
     description: 'V2ray / 小火箭客户端大全：V2rayN、v2rayNG、Clash Verge Rev、Hiddify、sing-box、Mihomo 最新版本号、发布时间、安装包体积、下载量与 SHA256 校验值。',
-    canonical: `${s}/clients/`, siteUrl: s, brand: env.BRAND, active: 'clients',
+    canonical: `${s}/clients/`, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'clients',
     jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '客户端', url: `${s}/clients/` }]), collectionPageLd('V2ray / 小火箭客户端', '客户端最新版本与校验信息', `${s}/clients/`, list.map((cl) => ({ name: cl.name, url: `${s}/clients/${cl.slug}/` })))],
     body,
   }));
@@ -157,7 +157,7 @@ app.get('/clients/:slug/', async (c) => {
   return html(c, layout({
     title: `${name} 最新版本下载与 SHA256 校验（${verBadge(cl?.tag || '')}）- ${env.BRAND}`,
     description: `${name} 最新版本 ${verBadge(cl?.tag || '')}（${platform}）：查看官方发布时间、安装包大小、下载量与 SHA256 校验值，附使用教程。`,
-    canonical: url, siteUrl: s, brand: env.BRAND, active: 'clients', ogType: 'article',
+    canonical: url, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'clients', ogType: 'article',
     jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '客户端', url: `${s}/clients/` }, { name, url }]), ...(cl ? [softwareLd(cl, env)] : [])],
     body,
   }));
@@ -169,7 +169,7 @@ app.get('/archive/', async (c) => {
   const res = await env.DB.prepare(`SELECT substr(day,1,7) AS ym, COUNT(*) AS days, MAX(day) AS last_day, SUM(node_count) AS total FROM snapshots GROUP BY ym ORDER BY ym DESC LIMIT 36`).all<any>();
   const rows = (res.results || []).map((mo: any) => `<div class="month-row"><div><a class="m" href="/archive/${mo.ym}/">${esc(mo.ym.replace('-', ' 年 '))} 月</a> <span class="d">· 收录 ${mo.days} 天 · 累计 ${mo.total} 个节点</span></div><div class="tags"><span class="chip">最新 ${esc(mo.last_day)}</span><a class="btn ghost sm" href="/archive/${mo.ym}/">查看月度归档</a></div></div>`).join('');
   const body = `<div class="page-head"><nav class="crumbs"><a href="/">首页</a><span>/</span>历史归档</nav><h1>V2ray / 小火箭免费节点历史归档</h1><p>按月份查看每日免费节点数量与协议分布，并下载对应日期的 TXT / YAML 订阅文件。</p></div><section class="card">${rows || '<div class="empty">归档数据准备中，请稍后访问。</div>'}</section>`;
-  return html(c, layout({ title: `V2ray / 小火箭免费节点历史归档 - ${env.BRAND}`, description: 'V2rayPort 每日免费节点订阅归档：按月份查看每天节点数量、协议与地区分布，下载 V2rayN / v2rayNG / 小火箭 TXT 订阅与 Clash YAML 订阅。', canonical: `${s}/archive/`, siteUrl: s, brand: env.BRAND, active: 'archive', jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '历史归档', url: `${s}/archive/` }])], body }));
+  return html(c, layout({ title: `V2ray / 小火箭免费节点历史归档 - ${env.BRAND}`, description: 'V2rayPort 每日免费节点订阅归档：按月份查看每天节点数量、协议与地区分布，下载 V2rayN / v2rayNG / 小火箭 TXT 订阅与 Clash YAML 订阅。', canonical: `${s}/archive/`, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'archive', jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '历史归档', url: `${s}/archive/` }])], body }));
 });
 
 app.get('/archive/:ym/', async (c) => {
@@ -184,7 +184,7 @@ app.get('/archive/:ym/', async (c) => {
   }).join('');
   if (!rows) return c.notFound();
   const body = `<div class="page-head"><nav class="crumbs"><a href="/">首页</a><span>/</span><a href="/archive/">历史归档</a><span>/</span>${esc(ym)}</nav><h1>${esc(ym)} 免费节点订阅归档</h1><p>以下为 ${esc(ym)} 每天更新的免费节点记录与订阅文件。</p></div><section class="card"><div class="table-wrap"><table><thead><tr><th>日期</th><th>节点数</th><th>主要协议</th><th>主要地区</th><th>订阅文件</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
-  return html(c, layout({ title: `${ym} 免费节点订阅归档 - ${env.BRAND}`, description: `${ym} 每日免费节点订阅归档：查看每天节点数量、主要协议与地区分布，下载当天 V2ray / 小火箭 TXT 与 Clash YAML 订阅。`, canonical: `${s}/archive/${ym}/`, siteUrl: s, brand: env.BRAND, active: 'archive', jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '历史归档', url: `${s}/archive/` }, { name: ym, url: `${s}/archive/${ym}/` }])], body }));
+  return html(c, layout({ title: `${ym} 免费节点订阅归档 - ${env.BRAND}`, description: `${ym} 每日免费节点订阅归档：查看每天节点数量、主要协议与地区分布，下载当天 V2ray / 小火箭 TXT 与 Clash YAML 订阅。`, canonical: `${s}/archive/${ym}/`, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'archive', jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '历史归档', url: `${s}/archive/` }, { name: ym, url: `${s}/archive/${ym}/` }])], body }));
 });
 
 /* --------------------------- Subscription files --------------------------- */
@@ -218,7 +218,7 @@ app.get('/guides/', (c) => {
   const env = c.env, s = site(env);
   const list = [...GUIDES].sort((a, b) => (a.published < b.published ? 1 : -1));
   const body = `<div class="page-head"><nav class="crumbs"><a href="/">首页</a><span>/</span>教程</nav><h1>V2ray / 小火箭使用教程与排错指南</h1><p>V2rayN、v2rayNG、Shadowrocket（小火箭）订阅导入教程，节点超时排查与 DNS 泄露修复。</p></div><div class="guide-grid">${list.map(guideCard).join('')}</div>`;
-  return html(c, layout({ title: `V2ray / 小火箭使用教程与排错指南 - ${env.BRAND}`, description: 'V2rayN、v2rayNG、Shadowrocket 小火箭订阅导入教程，以及节点全部超时、DNS 泄露等常见问题的排查方法。', canonical: `${s}/guides/`, siteUrl: s, brand: env.BRAND, active: 'guides', jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '教程', url: `${s}/guides/` }]), collectionPageLd('V2ray / 小火箭教程', 'V2ray 与 Shadowrocket 使用教程合集', `${s}/guides/`, list.map((g) => ({ name: g.title, url: `${s}/guides/${g.slug}/` })))], body }));
+  return html(c, layout({ title: `V2ray / 小火箭使用教程与排错指南 - ${env.BRAND}`, description: 'V2rayN、v2rayNG、Shadowrocket 小火箭订阅导入教程，以及节点全部超时、DNS 泄露等常见问题的排查方法。', canonical: `${s}/guides/`, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'guides', jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '教程', url: `${s}/guides/` }]), collectionPageLd('V2ray / 小火箭教程', 'V2ray 与 Shadowrocket 使用教程合集', `${s}/guides/`, list.map((g) => ({ name: g.title, url: `${s}/guides/${g.slug}/` })))], body }));
 });
 app.get('/guides/:slug/', (c) => {
   const env = c.env, s = site(env);
@@ -229,7 +229,7 @@ app.get('/guides/:slug/', (c) => {
   const body = `<article class="article"><nav class="crumbs"><a href="/">首页</a><span>/</span><a href="/guides/">教程</a><span>/</span>${esc(g.tag)}</nav><h1>${esc(g.h1)}</h1><div class="meta"><span>${esc(env.BRAND)}编辑部</span><span>更新于 ${esc(g.modified)}</span><span>约 ${g.readingMinutes} 分钟读完</span></div>${g.html}${g.faq ? `<h2>常见问题</h2>${faqBlock(g.faq)}` : ''}<section class="card" style="margin-top:26px"><h2>获取今日免费节点</h2><p class="lead">回到首页复制今天的 V2ray / 小火箭 TXT 或 YAML 订阅链接，每天自动更新。</p><a class="btn" href="/">查看今日免费节点订阅</a> <a class="btn ghost" href="/clients/">客户端最新版本</a></section><h2>相关阅读</h2><div class="guide-grid">${related.map(guideCard).join('')}</div></article>`;
   const lds: object[] = [articleLd(g, env), breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '教程', url: `${s}/guides/` }, { name: g.title, url: canonical }])];
   if (g.faq) lds.push(faqLd(g.faq));
-  return html(c, layout({ title: `${g.title} - ${env.BRAND}`, description: g.description, canonical, siteUrl: s, brand: env.BRAND, active: 'guides', ogType: 'article', jsonLd: lds, body }));
+  return html(c, layout({ title: `${g.title} - ${env.BRAND}`, description: g.description, canonical, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'guides', ogType: 'article', jsonLd: lds, body }));
 });
 
 /* ----------------------------- Static pages ----------------------------- */
@@ -239,7 +239,7 @@ for (const key of Object.keys(STATIC_PAGES)) {
     const env = c.env, s = site(env), url = `${s}/${key}/`;
     const body = `<article class="article"><nav class="crumbs"><a href="/">首页</a><span>/</span>${esc(p.h1)}</nav><h1>${esc(p.h1)}</h1>${p.html}</article>`;
     return html(c, layout({
-      title: p.title, description: p.description, canonical: url, siteUrl: s, brand: env.BRAND,
+      title: p.title, description: p.description, canonical: url, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID,
       jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: p.h1, url }]), { '@context': 'https://schema.org', '@type': key === 'about' ? 'AboutPage' : key === 'contact' ? 'ContactPage' : 'WebPage', name: p.h1, description: p.description, url, inLanguage: 'zh-CN' }],
       body,
     }));
@@ -311,7 +311,7 @@ app.all('/api/admin/collect', async (c) => {
 app.notFound((c) => {
   const env = c.env, s = site(env);
   const body = `<div class="page-head" style="text-align:center;padding:40px 0 10px"><h1>404 · 页面不存在</h1><p>你访问的页面可能已被移除，或者链接输入有误。</p></div><section class="card" style="text-align:center"><p class="lead">回到首页查看今日免费节点订阅，或者查看客户端最新版本。</p><a class="btn" href="/">查看今日免费节点</a> <a class="btn ghost" href="/clients/">客户端</a></section>`;
-  return html(c, layout({ title: `页面不存在 - ${env.BRAND}`, description: '页面不存在', canonical: `${s}/404/`, siteUrl: s, brand: env.BRAND, noindex: true, body }), 404, 'no-store');
+  return html(c, layout({ title: `页面不存在 - ${env.BRAND}`, description: '页面不存在', canonical: `${s}/404/`, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, noindex: true, body }), 404, 'no-store');
 });
 app.onError(() => new Response('服务暂时不可用，请稍后再试。', { status: 500 }));
 

@@ -150,9 +150,15 @@ async function cp(v){try{if(navigator.clipboard&&window.isSecureContext){await n
 document.addEventListener('click',async function(e){var b=e.target.closest('[data-copy]');if(b){var v=b.getAttribute('data-copy');var ok=await cp(v);tip(ok?'已复制到剪贴板':'复制失败，请手动复制');return}
 var mb=e.target.closest('.menu-btn');if(mb){var ul=document.querySelector('.nav ul');if(ul)ul.classList.toggle('open')}});})();`;
 
+function gaTag(id: string): string {
+  const safe = String(id || '').replace(/[^A-Za-z0-9-]/g, '');
+  if (!safe) return '';
+  return `<link rel="preconnect" href="https://www.googletagmanager.com"><script async src="https://www.googletagmanager.com/gtag/js?id=${safe}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${safe}");</script>`;
+}
+
 export interface LayoutOpts {
   title: string; description: string; canonical: string; body: string; siteUrl: string; brand: string;
-  active?: string; noindex?: boolean; jsonLd?: object[]; ogType?: string;
+  active?: string; noindex?: boolean; jsonLd?: object[]; ogType?: string; gaId?: string;
 }
 export function layout(o: LayoutOpts): string {
   const ld = (o.jsonLd || []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('');
@@ -176,6 +182,7 @@ export function layout(o: LayoutOpts): string {
 <meta name="theme-color" content="#101b3f">
 <link rel="alternate" type="application/rss+xml" title="${esc(o.brand)} RSS" href="/rss.xml">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${gaTag(o.gaId || '')}
 <style>${CSS}</style>
 ${ld}
 </head>
