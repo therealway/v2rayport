@@ -92,7 +92,7 @@ app.get('/', async (c) => {
   const trend = `<section class="card"><h2>近 7 天节点数据趋势</h2><p class="lead">每日节点数量、协议与地区覆盖变化，完整历史见 <a href="/archive/">历史归档</a>。</p><div class="table-wrap"><table><thead><tr><th>日期</th><th>节点数</th><th>协议数</th><th>地区数</th><th>订阅</th></tr></thead><tbody>${trendRows || '<tr><td colspan="5" class="empty">暂无数据</td></tr>'}</tbody></table></div></section>`;
 
   const steps = `<section class="card"><h2>三步用上今天的免费节点</h2><p class="lead">第一次使用建议先看对应客户端的图文教程。</p><div class="steps">
-    <div class="step"><b><i>1</i>选客户端</b><p>Windows 用 <a href="/guides/v2rayn-guide/">V2rayN</a>；Android 用 <a href="/guides/v2rayng-guide/">v2rayNG</a>；iOS 用 <a href="/guides/shadowrocket-guide/">小火箭</a>；Clash 系用 Omi/Mihomo 配置。</p></div>
+    <div class="step"><b><i>1</i>选客户端</b><p>Windows 用 <a href="/guides/v2rayn-guide/">V2rayN</a>；Android 用 <a href="/guides/v2rayng-guide/">v2rayNG</a>；iOS 用 <a href="/guides/shadowrocket-guide/">小火箭</a>；Clash 系用 Clash Verge Rev（Mihomo 内核）。</p></div>
     <div class="step"><b><i>2</i>复制订阅链接</b><p>复制上方 TXT（或 YAML）订阅链接，粘贴到客户端订阅设置中保存。</p></div>
     <div class="step"><b><i>3</i>更新并连接</b><p>更新订阅后测速，选低延迟节点，开启系统代理 / VPN 即可使用。</p></div>
   </div></section>`;
