@@ -1,0 +1,29 @@
+name = "v2rayport"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+routes = [
+  { pattern = "v2rayport.com", custom_domain = true },
+  { pattern = "www.v2rayport.com", custom_domain = true }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "v2rayport"
+database_id = "032cac95-b0e3-4676-a11a-a11124f05639"
+
+[[kv_namespaces]]
+binding = "SUB"
+id = "8b024c67175149e5bd75c86f282448fb"
+
+[triggers]
+crons = ["30 3 * * *"]
+
+[vars]
+SITE_URL = "https://v2rayport.com"
+BRAND = "V2rayPort"
+SITE_NAME = "v2rayport.com"
+SITE_DESC = "V2rayPort 每天更新 V2ray / 小火箭免费节点订阅（TXT），提供 V2rayN、v2rayNG、Shadowrocket 客户端最新版本、安装包校验值与下载量统计，以及导入教程和排错指南。"
+CONTACT_EMAIL = "contact@v2rayport.com"
