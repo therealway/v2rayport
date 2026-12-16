@@ -58,46 +58,65 @@ app.get('/', async (c) => {
   ];
 
   const hero = `<section class="hero">
-  <span class="kicker">● ${snap ? '今日已更新' : '数据同步中'} · ${esc(fmtDateTime(snap?.fetched_at || new Date().toISOString()))}</span>
-  <h1>${y}年${m}月${d}日 V2ray / 小火箭免费节点订阅</h1>
-  <p>${snap ? `今日共整理 <strong>${snap.node_count}</strong> 个免费节点，覆盖 <strong>${snap.region_count}</strong> 个地区，包含 <strong>${snap.protocol_count}</strong> 种协议。提供 V2rayN / v2rayNG / 小火箭通用 TXT 订阅与 Clash YAML 订阅，复制即可导入。` : '每天自动更新 V2ray / 小火箭通用订阅（TXT）与 Clash YAML 订阅。今日数据同步中，稍后刷新即可。'}</p>
-  <div class="stats">
-    <div class="stat"><b>${snap ? snap.node_count : '—'}</b><span>今日节点总数</span></div>
-    <div class="stat"><b>${snap ? snap.protocol_count : '—'}</b><span>协议种类</span></div>
-    <div class="stat"><b>${snap ? snap.region_count : '—'}</b><span>覆盖地区</span></div>
-    <div class="stat"><b>${esc(day.slice(5).replace('-', '/'))}</b><span>数据日期</span></div>
+  <div class="hero-copy">
+    <span class="eyebrow"><span class="live-dot" aria-hidden="true"></span>${snap ? '今日已更新' : '数据同步中'} · ${esc(fmtDateTime(snap?.fetched_at || new Date().toISOString()))}</span>
+    <h1>${y}年${m}月${d}日<br><span class="h1-accent">V2ray / 小火箭</span>免费节点订阅</h1>
+    <p class="hero-sub">${snap ? `今日共整理 <strong>${snap.node_count}</strong> 个免费节点，覆盖 <strong>${snap.region_count}</strong> 个地区，包含 <strong>${snap.protocol_count}</strong> 种协议。提供 V2rayN / v2rayNG / 小火箭通用 TXT 订阅与 Clash YAML 订阅，复制即可导入。` : '每天自动更新 V2ray / 小火箭通用订阅（TXT）与 Clash YAML 订阅。今日数据同步中，稍后刷新即可。'}</p>
+    <div class="hero-actions"><a class="btn" href="#subscribe">获取今日订阅</a><a class="btn ghost" href="/clients/">查看客户端版本</a></div>
   </div>
+  <aside class="hero-card">
+    <div class="hc-head"><span>今日节点</span><span class="hc-date">${esc(day)}</span></div>
+    <div class="hc-big">${snap ? snap.node_count : '—'}<small>个免费节点</small></div>
+    <div class="hc-grid"><div><span>协议种类</span><b>${snap ? snap.protocol_count : '—'}</b></div><div><span>覆盖地区</span><b>${snap ? snap.region_count : '—'}</b></div></div>
+  </aside>
 </section>`;
 
-  const subCard = `<section class="card" id="subscribe">
-  <h2>今日免费节点订阅链接<span class="sub">${esc(day)} 更新</span></h2>
-  <p class="lead">V2rayN、v2rayNG、Shadowrocket（小火箭）请复制 TXT 订阅；Clash Verge Rev、Mihomo 请复制 YAML 订阅。</p>
-  <div class="sub-row"><div class="info"><div class="name">V2ray / 小火箭通用订阅 <span class="pill">TXT</span></div><span class="url">${esc(subTxt)}</span></div><button class="btn" type="button" data-copy="${esc(subTxt)}">复制 TXT 订阅</button><a class="btn ghost" href="/sub/${day}.txt" target="_blank" rel="noopener">查看文件</a></div>
-  <div class="sub-row"><div class="info"><div class="name">Clash / Mihomo 订阅 <span class="pill light">YAML</span></div><span class="url">${esc(subYaml)}</span></div><button class="btn" type="button" data-copy="${esc(subYaml)}">复制 YAML 订阅</button><a class="btn ghost" href="/sub/${day}.yaml" target="_blank" rel="noopener">查看文件</a></div>
+  const subCard = `<section class="sec" id="subscribe">
+  <div class="sec-head"><h2>今日免费节点订阅</h2><p>${esc(day)} 更新 · 按客户端选择格式，复制链接后在客户端粘贴并更新</p></div>
+  <div class="dl-grid">
+    <div class="dl-card primary">
+      <div class="dl-top"><span class="dl-icon">TXT</span><div><h3>V2ray / 小火箭通用订阅</h3><p>V2rayN · v2rayNG · Shadowrocket</p></div></div>
+      <code class="dl-url">${esc(subTxt)}</code>
+      <div class="dl-actions"><button class="btn" type="button" data-copy="${esc(subTxt)}">复制 TXT 订阅</button><a class="btn ghost" href="/sub/${day}.txt" target="_blank" rel="noopener">查看文件</a></div>
+    </div>
+    <div class="dl-card">
+      <div class="dl-top"><span class="dl-icon alt">YAML</span><div><h3>Clash / Mihomo 订阅</h3><p>Clash Verge Rev · Mihomo · OpenClash</p></div></div>
+      <code class="dl-url">${esc(subYaml)}</code>
+      <div class="dl-actions"><button class="btn" type="button" data-copy="${esc(subYaml)}">复制 YAML 订阅</button><a class="btn ghost" href="/sub/${day}.yaml" target="_blank" rel="noopener">查看文件</a></div>
+    </div>
+  </div>
   <p class="hint">固定地址：<code>/sub/latest.txt</code>（V2ray / 小火箭）与 <code>/sub/latest.yaml</code>（Clash）。导入教程：<a href="/guides/v2rayn-guide/">V2rayN</a> · <a href="/guides/v2rayng-guide/">v2rayNG</a> · <a href="/guides/shadowrocket-guide/">小火箭</a>。</p>
 </section>`;
 
-  const statsGrid = snap ? `<div class="grid2">
-  <section class="card"><h2>协议分布<span class="sub">共 ${snap.node_count} 个节点</span></h2><p class="lead">今日 TXT 订阅中各协议的节点数量。</p>${bars(Object.entries(snap.protocols), 8)}</section>
-  <section class="card"><h2>地区分布<span class="sub">Top 8 地区</span></h2><p class="lead">按节点名称中的国家/地区标识统计，选择节点时可作参考。</p>${bars(Object.entries(snap.regions), 8)}</section>
-</div>` : '';
+  const statsGrid = snap ? `<section class="sec">
+  <div class="sec-head"><h2>今日节点构成</h2><p>共 ${snap.node_count} 个节点，按协议与地区统计（地区按节点名称标识归类）</p></div>
+  <div class="grid2">
+    <div class="card stat-card"><h3>协议分布</h3>${bars(Object.entries(snap.protocols), 8)}</div>
+    <div class="card stat-card"><h3>地区分布</h3>${bars(Object.entries(snap.regions), 8)}</div>
+  </div>
+</section>` : '';
 
-  const clientsStrip = clients.length ? `<section class="card">
-  <h2>客户端最新版本<span class="sub">数据来自官方 GitHub Releases</span></h2>
-  <p class="lead">安装包版本、体积、下载量与 SHA256 校验值自动更新，详见 <a href="/clients/">客户端大全</a>。</p>
+  const clientsStrip = clients.length ? `<section class="sec">
+  <div class="sec-head row"><div><h2>客户端最新版本</h2><p>版本号、发布时间与下载量来自官方 GitHub Releases，点开可看安装包与 SHA256 校验值</p></div><a class="more" href="/clients/">全部客户端 →</a></div>
   <div class="client-grid">${clients.map((cl) => `<a class="client-card" href="/clients/${cl.slug}/"><span class="client-icon">${clientIcon(cl.name)}</span><div><h2>${esc(cl.name)}</h2><div class="plat">${esc(cl.platform)}</div><div class="ver">最新版本 <b>${esc(verBadge(cl.tag))}</b> · 更新于 ${esc(cl.published_at.slice(0, 10))}</div></div></a>`).join('')}</div>
 </section>` : '';
 
   const trendRows = [snap, ...last6].filter(Boolean).map((x: any) => `<tr><td><a href="/archive/${x.day.slice(0, 7)}/">${esc(x.day)}</a></td><td>${x.node_count}</td><td>${x.protocol_count}</td><td>${x.region_count}</td><td><a href="/sub/${x.day}.txt">TXT</a> · <a href="/sub/${x.day}.yaml">YAML</a></td></tr>`).join('');
-  const trend = `<section class="card"><h2>近 7 天节点数据趋势</h2><p class="lead">每日节点数量、协议与地区覆盖变化，完整历史见 <a href="/archive/">历史归档</a>。</p><div class="table-wrap"><table><thead><tr><th>日期</th><th>节点数</th><th>协议数</th><th>地区数</th><th>订阅</th></tr></thead><tbody>${trendRows || '<tr><td colspan="5" class="empty">暂无数据</td></tr>'}</tbody></table></div></section>`;
+  const trend = `<section class="sec">
+  <div class="sec-head"><h2>近 7 天节点趋势</h2><p>每日节点数量、协议与地区覆盖变化，完整历史见 <a href="/archive/">历史归档</a></p></div>
+  <div class="card table-card"><div class="table-wrap"><table><thead><tr><th>日期</th><th>节点数</th><th>协议数</th><th>地区数</th><th>订阅</th></tr></thead><tbody>${trendRows || '<tr><td colspan="5" class="empty">暂无数据</td></tr>'}</tbody></table></div></div>
+</section>`;
 
-  const steps = `<section class="card"><h2>三步用上今天的免费节点</h2><p class="lead">第一次使用建议先看对应客户端的图文教程。</p><div class="steps">
-    <div class="step"><b><i>1</i>选客户端</b><p>Windows 用 <a href="/guides/v2rayn-guide/">V2rayN</a>；Android 用 <a href="/guides/v2rayng-guide/">v2rayNG</a>；iOS 用 <a href="/guides/shadowrocket-guide/">小火箭</a>；Clash 系用 Clash Verge Rev（Mihomo 内核）。</p></div>
-    <div class="step"><b><i>2</i>复制订阅链接</b><p>复制上方 TXT（或 YAML）订阅链接，粘贴到客户端订阅设置中保存。</p></div>
-    <div class="step"><b><i>3</i>更新并连接</b><p>更新订阅后测速，选低延迟节点，开启系统代理 / VPN 即可使用。</p></div>
-  </div></section>`;
+  const steps = `<section class="sec">
+  <div class="sec-head"><h2>三步用上今天的免费节点</h2><p>第一次使用建议先看对应客户端的图文教程</p></div>
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><h3>选客户端</h3><p>Windows 用 <a href="/guides/v2rayn-guide/">V2rayN</a>；Android 用 <a href="/guides/v2rayng-guide/">v2rayNG</a>；iOS 用 <a href="/guides/shadowrocket-guide/">小火箭</a>；Clash 系用 Clash Verge Rev（Mihomo 内核）。</p></div>
+    <div class="step"><span class="step-n">2</span><h3>复制订阅链接</h3><p>复制上方 TXT（或 YAML）订阅链接，粘贴到客户端订阅设置中保存。</p></div>
+    <div class="step"><span class="step-n">3</span><h3>更新并连接</h3><p>更新订阅后测速，选低延迟节点，开启系统代理 / VPN 即可使用。</p></div>
+  </div>
+</section>`;
 
-  const faq = `<section class="card"><h2>常见问题</h2>${faqBlock(homeFaq)}</section>`;
+  const faq = `<section class="sec"><div class="sec-head"><h2>常见问题</h2></div><div class="faq-wrap">${faqBlock(homeFaq)}</div></section>`;
   const notice = `<div class="notice">提示：免费节点来源公开分享，可能随时失效，本站每天自动更新。请勿在代理环境下登录网银等敏感账户；详见 <a href="/about/">关于我们</a>。</div>`;
 
   const body = `${hero}${subCard}${statsGrid}${clientsStrip}${trend}${steps}${faq}${notice}`;
@@ -139,21 +158,26 @@ app.get('/clients/:slug/', async (c) => {
   const assets = (cl?.assets || []).slice().sort((a, b) => b.downloads - a.downloads || b.size - a.size).slice(0, 30);
   const assetRows = assets.map((a) => `<tr><td class="asset-name">${esc(a.name)}</td><td>${esc(fmtSize(a.size))}</td><td>${esc(fmtNum(a.downloads))}</td><td class="mono">${a.digest ? esc(a.digest.replace(/^sha256:/, '').slice(0, 16)) + '…' : '—'}${a.digest ? ` <button class="btn ghost sm" type="button" data-copy="${esc(a.digest.replace(/^sha256:/, ''))}">复制</button>` : ''}</td></tr>`).join('');
   const relGuide = slug === 'v2rayn' ? 'v2rayn-guide' : slug === 'v2rayng' ? 'v2rayng-guide' : slug === 'clash-verge-rev' ? 'nodes-timeout-fix' : 'nodes-timeout-fix';
-  const body = `<article class="article"><nav class="crumbs"><a href="/">首页</a><span>/</span><a href="/clients/">客户端</a><span>/</span>${esc(name)}</nav>
-  <h1>${esc(name)} 最新版本下载与校验信息</h1>
-  <p class="meta" style="color:var(--muted);font-size:14.5px">${esc(desc)}</p>
-  <section class="card">
-    <div class="kv">
-      <div><b>${esc(verBadge(cl?.tag || ''))}</b><span>最新版本</span></div>
-      <div><b>${esc((cl?.published_at || '').slice(0, 10) || '—')}</b><span>发布时间</span></div>
-      <div><b>${esc(cl ? fmtNum(cl.downloads) : '—')}</b><span>累计下载（最新版）</span></div>
-      <div><b>${esc(cl ? String(cl.assets.length) : '—')}</b><span>安装包数量</span></div>
+  const body = `<div class="product">
+  <nav class="crumbs"><a href="/">首页</a><span>/</span><a href="/clients/">客户端</a><span>/</span>${esc(name)}</nav>
+  <div class="product-head">
+    <span class="client-icon big">${clientIcon(name)}</span>
+    <div class="product-info">
+      <h1>${esc(name)} 最新版本下载与校验信息</h1>
+      <p class="product-desc">${esc(desc)}</p>
+      <div class="product-meta"><span class="pill">最新版 ${esc(verBadge(cl?.tag || ''))}</span><span>${esc(platform)}</span><span>更新于 ${esc((cl?.published_at || '').slice(0, 10) || '—')}</span></div>
     </div>
-    <p class="hint">适用平台：${esc(platform)} · 数据来自官方仓库 <a href="https://github.com/${esc(cl?.repo || cat!.repo)}" target="_blank" rel="noopener nofollow">${esc(cl?.repo || cat!.repo)}</a>${cl?.html_url ? ` · <a href="${esc(cl.html_url)}" target="_blank" rel="noopener nofollow">官方发布页</a>` : ''}</p>
-  </section>
-  ${assetRows ? `<section class="card" style="margin-top:18px"><h2>最新版安装包（按下载量排序）</h2><p class="lead">SHA256 校验值来自 GitHub Releases API，可用于核对下载文件是否完整；点击复制完整值后在本地用 <code>shasum -a 256 文件名</code> 校验。</p><div class="table-wrap"><table><thead><tr><th>文件名</th><th>大小</th><th>下载量</th><th>SHA256</th></tr></thead><tbody>${assetRows}</tbody></table></div></section>` : '<div class="notice">最新版本信息正在同步中，请稍后刷新；也可以直接前往官方 GitHub Releases 查看。</div>'}
-  <section class="card" style="margin-top:18px"><h2>相关教程</h2><p class="lead">安装完成后如何导入免费节点订阅？</p><a class="btn" href="/guides/${relGuide}/">查看使用教程</a> <a class="btn ghost" href="/">获取今日免费节点</a></section>
-</article>`;
+  </div>
+  <div class="kv">
+    <div><b>${esc(verBadge(cl?.tag || ''))}</b><span>最新版本</span></div>
+    <div><b>${esc((cl?.published_at || '').slice(0, 10) || '—')}</b><span>发布时间</span></div>
+    <div><b>${esc(cl ? fmtNum(cl.downloads) : '—')}</b><span>累计下载（最新版）</span></div>
+    <div><b>${esc(cl ? String(cl.assets.length) : '—')}</b><span>安装包数量</span></div>
+  </div>
+  <p class="hint">适用平台：${esc(platform)} · 数据来自官方仓库 <a href="https://github.com/${esc(cl?.repo || cat!.repo)}" target="_blank" rel="noopener nofollow">${esc(cl?.repo || cat!.repo)}</a>${cl?.html_url ? ` · <a href="${esc(cl.html_url)}" target="_blank" rel="noopener nofollow">官方发布页</a>` : ''}</p>
+  ${assetRows ? `<div class="product-card"><h2>最新版安装包（按下载量排序）</h2><p class="lead">SHA256 校验值来自 GitHub Releases API，可用于核对下载文件是否完整；点击复制完整值后在本地用 <code>shasum -a 256 文件名</code> 校验。</p><div class="table-wrap"><table><thead><tr><th>文件名</th><th>大小</th><th>下载量</th><th>SHA256</th></tr></thead><tbody>${assetRows}</tbody></table></div></div>` : '<div class="notice">最新版本信息正在同步中，请稍后刷新；也可以直接前往官方 GitHub Releases 查看。</div>'}
+  <div class="product-card"><h2>相关教程</h2><p class="lead">安装完成后如何导入免费节点订阅？</p><a class="btn" href="/guides/${relGuide}/">查看使用教程</a> <a class="btn ghost" href="/">获取今日免费节点</a></div>
+</div>`;
   return html(c, layout({
     title: `${name} 最新版本下载与 SHA256 校验（${verBadge(cl?.tag || '')}）- ${env.BRAND}`,
     description: `${name} 最新版本 ${verBadge(cl?.tag || '')}（${platform}）：查看官方发布时间、安装包大小、下载量与 SHA256 校验值，附使用教程。`,
@@ -277,7 +301,7 @@ app.get('/rss.xml', (c) => {
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${esc(env.BRAND)} - V2ray / 小火箭免费节点订阅与教程</title><link>${s}/</link><description>${esc(env.SITE_DESC)}</description><language>zh-CN</language>\n${items}\n</channel></rss>`, 200, { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
 });
 app.get('/favicon.svg', (c) => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#101b3f"/><path d="M16 18h9l7 21 7-21h9L36 50h-8z" fill="#fbbf24"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#2563eb"/><rect x="4" y="4" width="56" height="56" rx="13" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/><path d="M18 20h9l6 18 6-18h9L35 47h-8z" fill="#ffffff"/><circle cx="49" cy="17" r="4" fill="#93c5fd"/></svg>`;
   return c.body(svg, 200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' });
 });
 
