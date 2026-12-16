@@ -34,3 +34,9 @@ npm run deploy
 
 - 订阅：`https://static.v2rayshare.net/{YYYY}/{MM}/{YYYYMMDD}.txt|.yaml`（在 `src/collect.ts` 的 `sourceUrls()` 可调整）
 - 客户端：各项目官方 GitHub Releases API（在 `CLIENT_CATALOG` 可增删）
+
+## 定时任务
+
+- Cron `30 3 * * *`（UTC）= 每天 11:30（北京时间）：采集今天及前两天的 TXT/YAML 订阅与客户端 GitHub Releases，随后自动审查当天数据并写入 D1 `audits` 表。
+- 审查项：当天快照、节点数量、协议/地区统计、统计一致性、TXT+YAML 订阅文件、环比波动预警、客户端情报新鲜度、首页 TDK 是否随当天数据更新（`src/audit.ts`）。
+- 手动触发审查：`GET /api/admin/audit?token=<ADMIN_TOKEN>`；历史记录：`GET /api/admin/audit?token=<ADMIN_TOKEN>&history=1`。
