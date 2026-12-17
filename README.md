@@ -28,11 +28,11 @@ npx wrangler secret put ADMIN_TOKEN
 npm run deploy
 ```
 
-手动回填：`GET /api/admin/collect?token=<ADMIN_TOKEN>&backfill=30`
+手动采集当天：`GET /api/admin/collect?token=<ADMIN_TOKEN>`（上游为“当前最新”订阅，不支持历史回填）
 
 ## 数据源
 
-- 订阅：`https://static.v2rayshare.net/{YYYY}/{MM}/{YYYYMMDD}.txt|.yaml`（在 `src/collect.ts` 的 `sourceUrls()` 可调整）
+- 订阅（当前）：`snakem982/proxypool` 每 4 小时更新的 V2ray 订阅与 Clash Meta 配置 — TXT `https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt`、YAML `https://raw.githubusercontent.com/snakem982/proxypool/main/source/clash-meta-2.yaml`（在 `src/collect.ts` 的 `sourceUrls()` 可调整）。上游只提供“当前最新”订阅，每天只采集当天并写入当日快照；历史归档保留当时采集的数据。
 - 客户端：各项目官方 GitHub Releases API（在 `CLIENT_CATALOG` 可增删）
 
 ## 定时任务

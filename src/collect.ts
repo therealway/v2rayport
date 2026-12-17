@@ -83,14 +83,17 @@ export function parseSubscriptionTxt(body: string): { count: number; protocols: 
   return { count, protocols: sortRecord(protocols), regions: sortRecord(regions) };
 }
 
-export function sourceUrls(day: string): { txt: string; yaml: string } {
-  const y = day.slice(0, 4), m = day.slice(5, 7), compact = day.replace(/-/g, '');
-  return { txt: `https://static.v2rayshare.net/${y}/${m}/${compact}.txt`, yaml: `https://static.v2rayshare.net/${y}/${m}/${compact}.yaml` };
+/** 新数据源：snakem982/proxypool 每 4 小时更新的 V2ray 订阅与 Clash Meta 配置。 */
+export function sourceUrls(_day?: string): { txt: string; yaml: string } {
+  return {
+    txt: 'https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt',
+    yaml: 'https://raw.githubusercontent.com/snakem982/proxypool/main/source/clash-meta-2.yaml',
+  };
 }
 
 async function fetchText(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: '*/*' }, signal: AbortSignal.timeout(15000), cf: { cacheTtl: 300, cacheEverything: true } });
+    const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: '*/*' }, signal: AbortSignal.timeout(15000), cf: { cacheTtl: 60, cacheEverything: true } });
     if (!res.ok) return null;
     const text = await res.text();
     return text && text.trim().length > 20 ? text : null;
@@ -100,8 +103,9 @@ async function fetchText(url: string): Promise<string | null> {
 async function storeDay(env: Env, day: string): Promise<{ day: string; ok: boolean; nodes?: number }> {
   const urls = sourceUrls(day);
   const [txt, yaml] = await Promise.all([fetchText(urls.txt), fetchText(urls.yaml)]);
-  if (!txt && !yaml) return { day, ok: false };
-  const parsed = parseSubscriptionTxt(txt || '');
+  if (!txt || !yaml || !yaml.includes('proxies:')) return { day, ok: false };
+  const parsed = parseSubscriptionTxt(txt);
+  if (!parsed.count) return { day, ok: false };
   const nowIso = new Date().toISOString();
   const sources: string[] = [];
   if (txt) sources.push(urls.txt);
@@ -119,13 +123,12 @@ async function storeDay(env: Env, day: string): Promise<{ day: string; ok: boole
   return { day, ok: true, nodes: parsed.count };
 }
 
-export async function collectDays(env: Env, opts: { backfill?: number; days?: string[] } = {}) {
+export async function collectDays(env: Env, _opts: { backfill?: number; days?: string[] } = {}) {
   const today = shanghaiDay();
   const results: { day: string; ok: boolean; nodes?: number }[] = [];
-  if (opts.days && opts.days.length) { for (const d of opts.days) results.push(await storeDay(env, d)); }
-  else if (opts.backfill && opts.backfill > 0) {
-    for (let i = 0; i < opts.backfill; i++) { const r = await storeDay(env, shiftDay(today, -i)); results.push(r); if (!r.ok && i >= 3) break; }
-  } else { for (const delta of [0, -1, -2]) results.push(await storeDay(env, shiftDay(today, delta))); }
+  // 新数据源只提供“当前最新”的订阅（并非按日期归档的文件），因此只采集今天，
+  // 避免把当天内容写成历史日期的数据。
+  results.push(await storeDay(env, today));
   return { today, results };
 }
 
