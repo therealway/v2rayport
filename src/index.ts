@@ -5,6 +5,7 @@ import {
 } from './collect';
 import { esc, fmtDateTime, fmtSize, fmtNum, layout, faqBlock } from './render';
 import { buildHomeTdk, auditLatest } from './audit';
+import { runSeoReview, getDescriptionOverride, getHotPaths, rankByHot } from './seo-insights';
 import { orgLd, websiteLd, breadcrumbLd, faqLd, articleLd, collectionPageLd, softwareLd } from './seo';
 import { GUIDES, GUIDE_BY_SLUG, STATIC_PAGES } from './content';
 
@@ -236,22 +237,25 @@ app.get('/sub/:file', async (c) => {
 function guideCard(g: Guide): string {
   return `<a class="guide-card" href="/guides/${g.slug}/"><span class="tag">${esc(g.tag)}</span><h2>${esc(g.title)}</h2><p>${esc(g.description)}</p></a>`;
 }
-app.get('/guides/', (c) => {
+app.get('/guides/', async (c) => {
   const env = c.env, s = site(env);
-  const list = [...GUIDES].sort((a, b) => (a.published < b.published ? 1 : -1));
+  const hotPaths = await getHotPaths(env);
+  const list = rankByHot([...GUIDES].sort((a, b) => (a.published < b.published ? 1 : -1)), hotPaths, (g) => `/guides/${g.slug}/`);
   const body = `<div class="page-head"><nav class="crumbs"><a href="/">首页</a><span>/</span>教程</nav><h1>V2ray / 小火箭使用教程与排错指南</h1><p>V2rayN、v2rayNG、Shadowrocket（小火箭）订阅导入教程，节点超时排查与 DNS 泄露修复。</p></div><div class="guide-grid">${list.map(guideCard).join('')}</div>`;
   return html(c, layout({ title: `V2ray / 小火箭使用教程与排错指南 - ${env.BRAND}`, description: 'V2rayN、v2rayNG、Shadowrocket 小火箭订阅导入教程，以及节点全部超时、DNS 泄露等常见问题的排查方法。', canonical: `${s}/guides/`, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'guides', jsonLd: [breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '教程', url: `${s}/guides/` }]), collectionPageLd('V2ray / 小火箭教程', 'V2ray 与 Shadowrocket 使用教程合集', `${s}/guides/`, list.map((g) => ({ name: g.title, url: `${s}/guides/${g.slug}/` })))], body }));
 });
-app.get('/guides/:slug/', (c) => {
+app.get('/guides/:slug/', async (c) => {
   const env = c.env, s = site(env);
   const g = GUIDE_BY_SLUG.get(c.req.param('slug'));
   if (!g) return c.notFound();
-  const related = GUIDES.filter((x) => x.slug !== g.slug).slice(0, 2);
+  const hotPaths = await getHotPaths(env);
+  const related = rankByHot(GUIDES.filter((x) => x.slug !== g.slug), hotPaths, (x) => `/guides/${x.slug}/`).slice(0, 2);
   const canonical = `${s}/guides/${g.slug}/`;
+  const descOverride = await getDescriptionOverride(env, `/guides/${g.slug}/`);
   const body = `<article class="article"><nav class="crumbs"><a href="/">首页</a><span>/</span><a href="/guides/">教程</a><span>/</span>${esc(g.tag)}</nav><h1>${esc(g.h1)}</h1><div class="meta"><span>${esc(env.BRAND)}编辑部</span><span>更新于 ${esc(g.modified)}</span><span>约 ${g.readingMinutes} 分钟读完</span></div>${g.html}${g.faq ? `<h2>常见问题</h2>${faqBlock(g.faq)}` : ''}<section class="card" style="margin-top:26px"><h2>获取今日免费节点</h2><p class="lead">回到首页复制今天的 V2ray / 小火箭 TXT 或 YAML 订阅链接，每天自动更新。</p><a class="btn" href="/">查看今日免费节点订阅</a> <a class="btn ghost" href="/clients/">客户端最新版本</a></section><h2>相关阅读</h2><div class="guide-grid">${related.map(guideCard).join('')}</div></article>`;
   const lds: object[] = [articleLd(g, env), breadcrumbLd([{ name: '首页', url: `${s}/` }, { name: '教程', url: `${s}/guides/` }, { name: g.title, url: canonical }])];
   if (g.faq) lds.push(faqLd(g.faq));
-  return html(c, layout({ title: `${g.title} - ${env.BRAND}`, description: g.description, canonical, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'guides', ogType: 'article', jsonLd: lds, body }));
+  return html(c, layout({ title: `${g.title} - ${env.BRAND}`, description: descOverride || g.description, canonical, siteUrl: s, brand: env.BRAND, gaId: env.GA_ID, active: 'guides', ogType: 'article', jsonLd: lds, body }));
 });
 
 /* ----------------------------- Static pages ----------------------------- */
@@ -341,6 +345,23 @@ app.all('/api/admin/audit', async (c) => {
     }
     const audit = await auditLatest(env, { day: c.req.query('day') || undefined });
     return c.json({ ok: true, audit });
+  } catch (e: any) {
+    return c.json({ ok: false, error: String(e?.message || e) }, 500);
+  }
+});
+
+app.all('/api/admin/seo', async (c) => {
+  const env = c.env;
+  const token = c.req.query('token') || c.req.header('x-admin-token') || '';
+  if (!env.ADMIN_TOKEN || token !== env.ADMIN_TOKEN) return c.json({ ok: false, error: 'unauthorized' }, 401);
+  try {
+    if (c.req.query('history') === '1') {
+      const res = await env.DB.prepare('SELECT day, checked_at, status, error, ga, gsc, actions FROM seo_daily ORDER BY day DESC LIMIT 30').all<any>();
+      const history = (res.results || []).map((r: any) => ({ day: r.day, checked_at: r.checked_at, status: r.status, error: r.error, ga: JSON.parse(r.ga || '{}'), gsc: JSON.parse(r.gsc || '{}'), actions: JSON.parse(r.actions || '[]') }));
+      return c.json({ ok: true, history });
+    }
+    const seo = await runSeoReview(env, { day: c.req.query('day') || undefined });
+    return c.json({ ok: true, seo });
   } catch (e: any) {
     return c.json({ ok: false, error: String(e?.message || e) }, 500);
   }

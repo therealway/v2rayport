@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS seo_daily (
+  day TEXT PRIMARY KEY,
+  checked_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'ok',
+  error TEXT NOT NULL DEFAULT '',
+  ga TEXT NOT NULL DEFAULT '{}',
+  gsc TEXT NOT NULL DEFAULT '{}',
+  actions TEXT NOT NULL DEFAULT '[]'
+);

@@ -37,6 +37,13 @@ npm run deploy
 
 ## 定时任务
 
-- Cron `30 3 * * *`（UTC）= 每天 11:30（北京时间）：采集今天及前两天的 TXT/YAML 订阅与客户端 GitHub Releases，随后自动审查当天数据并写入 D1 `audits` 表。
+- Cron `30 3 * * *`（UTC）= 每天 11:30（北京时间）：采集当天 TXT/YAML 订阅与客户端 GitHub Releases → 自动数据审查 → GA/GSC SEO 审查，结果写入 D1 `audits` 与 `seo_daily` 表。
 - 审查项：当天快照、节点数量、协议/地区统计、统计一致性、TXT+YAML 订阅文件、环比波动预警、客户端情报新鲜度、首页 title 是否保持稳定（不含每日日期）、description 是否随当天日期与节点数据更新、关键词覆盖（`src/audit.ts`）。
-- 手动触发审查：`GET /api/admin/audit?token=<ADMIN_TOKEN>`；历史记录：`GET /api/admin/audit?token=<ADMIN_TOKEN>&history=1`。
+- 手动触发审查：`GET /api/admin/audit?token=<ADMIN_TOKEN>`；审查历史：`GET /api/admin/audit?token=<ADMIN_TOKEN>&history=1`。
+
+## GA / GSC 每日 SEO 审查
+
+- 凭证：Worker secrets `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`GOOGLE_REFRESH_TOKEN`；变量 `GA_PROPERTY_ID`。
+- 取数：GA4 Data API（近 7 天活跃用户/会话/浏览、Top 页面、渠道，对比前 7 天）；GSC Search Analytics API（近 7 天点击/展示/CTR/均位、Top 查询、Top 页面、页面×查询，滞后 3 天，对比前 7 天）。
+- 写入：`seo_daily` 表与 `audits.details.seo`；`GET /api/admin/seo?token=<ADMIN_TOKEN>` 手动运行，`&history=1` 查看历史。
+- 自动优化：高展示低 CTR 的教程页自动把主要查询词前置到 description（KV `seo:desc:<path>`，14 天内不重复改写，CTR 回升后恢复默认）；按 GA/GSC 表现更新教程热门排序（KV `seo:hot`）；接近前 3 的机会词、点击/流量环比异常写入 actions 供后续优化。

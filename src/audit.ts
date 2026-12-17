@@ -1,5 +1,6 @@
 import type { Env } from './types';
 import { getSnapshot, listSnapshots, getSubscription, listClients, shanghaiDay, shiftDay } from './collect';
+import { runSeoReview } from './seo-insights';
 
 export type AuditLevel = 'ok' | 'warn' | 'fail';
 export interface AuditCheck { id: string; level: AuditLevel; label: string; detail: string; }
@@ -14,6 +15,7 @@ export interface AuditResult {
   checks: AuditCheck[];
   tdk: HomeTdk;
   tdk_ok: boolean;
+  seo?: any;
 }
 
 interface SnapLite {
@@ -40,7 +42,7 @@ export function buildHomeTdk(env: Env, day: string, snap: SnapLite | null): Home
 }
 
 async function writeAudit(env: Env, r: AuditResult): Promise<void> {
-  const details = JSON.stringify({ data_day: r.data_day, fresh: r.fresh, metrics: r.metrics, checks: r.checks, tdk: r.tdk, tdk_ok: r.tdk_ok });
+  const details = JSON.stringify({ data_day: r.data_day, fresh: r.fresh, metrics: r.metrics, checks: r.checks, tdk: r.tdk, tdk_ok: r.tdk_ok, seo: r.seo || null });
   await env.DB.prepare(
     `INSERT INTO audits (day, checked_at, status, details) VALUES (?1, ?2, ?3, ?4)
      ON CONFLICT(day) DO UPDATE SET checked_at=?2, status=?3, details=?4`
@@ -69,7 +71,7 @@ export async function auditLatest(env: Env, opts: { day?: string } = {}): Promis
     add('tdk_title', 'fail', 'TDK · 标题', `缺少当天数据：${tdk.title}`);
     add('tdk_description', 'fail', 'TDK · 描述', '缺少当天数据，退回站点默认描述');
     add('tdk_keywords', 'warn', 'TDK · 关键词', tdk.keywords.join(' / '));
-    const r: AuditResult = { day: targetDay, data_day: dataDay, checked_at: checkedAt, status: 'fail', fresh: false, metrics, checks, tdk, tdk_ok: false };
+    const r: AuditResult = { day: targetDay, data_day: dataDay, checked_at: checkedAt, status: 'fail', fresh: false, metrics, checks, tdk, tdk_ok: false, seo: null };
     await writeAudit(env, r);
     return r;
   }
@@ -130,9 +132,32 @@ export async function auditLatest(env: Env, opts: { day?: string } = {}): Promis
   const missing = ['V2ray', '小火箭', 'V2rayN', 'Shadowrocket'].filter((k) => !allText.includes(k));
   add('tdk_keywords', missing.length ? 'warn' : 'ok', 'TDK · 关键词', missing.length ? `缺少关键词：${missing.join('、')}` : `覆盖关键词：${tdk.keywords.join(' / ')}`);
 
+  // ---- GA / GSC 数据与 SEO 优化 ----
+  let seo: any = null;
+  try {
+    seo = await runSeoReview(env, { day: targetDay });
+    const ga: any = seo.ga || {}, gsc: any = seo.gsc || {};
+    const gaOk = !!ga.ok, gscOk = !!gsc.ok;
+    add('ga', gaOk ? 'ok' : 'warn', 'GA4 数据', gaOk
+      ? `近 7 天活跃用户 ${ga.users}、会话 ${ga.sessions}、浏览 ${ga.views}（对比前期 ${ga.prev_users} / ${ga.prev_sessions} / ${ga.prev_views}）`
+      : `未获取：${ga.error || seo.error || '未知错误'}`);
+    add('gsc', gscOk ? 'ok' : 'warn', 'GSC 数据', gscOk
+      ? `近 7 天点击 ${gsc.clicks}、展示 ${gsc.impressions}、CTR ${(gsc.ctr * 100).toFixed(2)}%、平均排名 ${gsc.position ? gsc.position.toFixed(1) : '—'}（对比前期 ${gsc.prev_clicks} 次点击 / ${gsc.prev_impressions} 次展示）`
+      : `未获取：${gsc.error || seo.error || '未知错误'}`);
+    const acts: any[] = seo.actions || [];
+    const autoActs = acts.filter((a) => a.auto);
+    const oppActs = acts.filter((a) => a.level === 'opportunity' && !a.auto);
+    const warnActs = acts.filter((a) => a.level === 'warn');
+    add('seo', warnActs.length ? 'warn' : 'ok', 'SEO 优化', autoActs.length || oppActs.length || warnActs.length
+      ? `自动优化 ${autoActs.length} 项、机会建议 ${oppActs.length} 条${warnActs.length ? `、提醒 ${warnActs.length} 条` : ''}：${String((warnActs[0] || autoActs[0] || oppActs[0])?.message || '').slice(0, 96)}`
+      : '今日暂无可执行的优化项（等待 GSC/GA 积累更多数据）');
+  } catch (e: any) {
+    add('ga', 'warn', 'GA4 / GSC 数据', 'SEO 审查异常：' + String(e?.message || e));
+  }
+
   const tdkOk = titleOk && descOk && missing.length === 0;
   const status: AuditLevel = checks.some((c) => c.level === 'fail') ? 'fail' : checks.some((c) => c.level === 'warn') ? 'warn' : 'ok';
-  const r: AuditResult = { day: targetDay, data_day: dataDay, checked_at: checkedAt, status, fresh, metrics, checks, tdk, tdk_ok: tdkOk };
+  const r: AuditResult = { day: targetDay, data_day: dataDay, checked_at: checkedAt, status, fresh, metrics, checks, tdk, tdk_ok: tdkOk, seo };
   await writeAudit(env, r);
   return r;
 }

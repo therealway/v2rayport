@@ -7,6 +7,10 @@ export interface Env {
   SITE_DESC: string;
   CONTACT_EMAIL: string;
   GA_ID?: string;
+  GA_PROPERTY_ID?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_REFRESH_TOKEN?: string;
   ADMIN_TOKEN?: string;
 }
 
